@@ -460,6 +460,78 @@ enum RecordingExporter {
         }
     }
 
+    // MARK: - Smaller copy for sharing
+
+    static func fileSize(of url: URL) -> Int64 {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int64 ?? 0
+    }
+
+    /// Makes a smaller, web-friendly H.264 copy of a recording, for upload
+    /// only: up to 2560 px wide, encoded in hardware so it takes seconds.
+    /// The recording itself is not touched. Returns nil if that fails, does
+    /// not make it smaller, or the task is cancelled.
+    static func smallerCopy(of input: URL) async -> TemporaryFile? {
+        guard let ffmpeg = bundledFFmpegURL(),
+              let track = try? await AVURLAsset(url: input).loadTracks(withMediaType: .video).first,
+              let size = try? await track.load(.naturalSize), size.width > 0 else { return nil }
+
+        // About 12 Mbps at 2560x1600, against up to 80 for the original. Plenty
+        // for sharp text, as most of a screen stands still.
+        let scale = min(1, 2560 / size.width)
+        let bitrate = max(4_000_000, min(16_000_000, Int(size.width * size.height * scale * scale * 3)))
+        let encoders = [
+            ["-c:v", "h264_videotoolbox", "-allow_sw", "1", "-b:v", "\(bitrate)"],
+            // For an ffmpeg built without VideoToolbox.
+            ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23"],
+        ]
+        for encoder in encoders {
+            let copy = TemporaryFile(extension: "mp4")
+            let exitCode = await runCancellableFFmpeg(ffmpeg, args: [
+                "-y", "-nostdin", "-loglevel", "error",
+                "-i", input.path,
+                "-vf", "scale='trunc(min(2560,iw)/2)*2':-2",
+            ] + encoder + [
+                "-pix_fmt", "yuv420p",
+                "-c:a", "aac",
+                "-b:a", "128k",
+                "-movflags", "+faststart",
+                copy.url.path
+            ])
+            if Task.isCancelled { return nil }
+            guard exitCode == 0 else { continue }
+
+            let before = fileSize(of: input), after = fileSize(of: copy.url)
+            eLog.log("smaller copy before=\(before, privacy: .public) after=\(after, privacy: .public)")
+            return after > 0 && after < before ? copy : nil
+        }
+        eLog.error("smaller copy failed; sharing the original")
+        return nil
+    }
+
+    /// Runs ffmpeg without blocking a thread, and stops it if the task is cancelled.
+    private static func runCancellableFFmpeg(_ ffmpeg: URL, args: [String]) async -> Int32 {
+        let process = Process()
+        process.executableURL = ffmpeg
+        process.arguments = args
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        do {
+            try process.run()
+        } catch {
+            eLog.error("ffmpeg launch failed: \(error.localizedDescription, privacy: .public)")
+            return -1
+        }
+        while process.isRunning {
+            do {
+                try await Task.sleep(nanoseconds: 200_000_000)
+            } catch {
+                process.terminate()
+                process.waitUntilExit()
+            }
+        }
+        return process.terminationStatus
+    }
+
     // MARK: - Audio mixdown
 
     /// Folds every audio track (system audio + microphone) into one AAC track

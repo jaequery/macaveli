@@ -40,10 +40,19 @@ final class AnnotatorManager {
 
     @MainActor
     func openFromClipboard() {
-        let image = imageFromPasteboard()
+        open(with: imageFromPasteboard())
+    }
 
+    /// Opens an image file, e.g. from the share card.
+    @MainActor
+    func open(file: URL) {
+        open(with: NSImage(contentsOf: file).flatMap(normalizedCGImage))
+    }
+
+    @MainActor
+    private func open(with image: CGImage?) {
         if let wc = windowController, let window = wc.window, window.isVisible {
-            // Window already open — update image if clipboard changed, then focus.
+            // Window already open — update image if there is one, then focus.
             if let newImage = image {
                 currentState?.loadImage(newImage)
             }

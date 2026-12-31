@@ -57,6 +57,10 @@
 		SS001A010201000000003002 /* ScreenshotConfirmationOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = SS001A010202000000003002 /* ScreenshotConfirmationOverlay.swift */; };
 		EE001A010201000000004001 /* ColorPickerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE001A010202000000004001 /* ColorPickerManager.swift */; };
 		EE001A010201000000004002 /* ColorSampleOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE001A010202000000004002 /* ColorSampleOverlay.swift */; };
+		5A4E0A010201000000005001 /* ShareClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E0A010202000000005001 /* ShareClient.swift */; };
+		5A4E0A010201000000005002 /* ShareManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E0A010202000000005002 /* ShareManager.swift */; };
+		5A4E0A010201000000005003 /* ShareCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E0A010202000000005003 /* ShareCard.swift */; };
+		5A4E0A010201000000005004 /* SharedLinksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E0A010202000000005004 /* SharedLinksView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -108,6 +112,10 @@
 		SS001A010202000000003002 /* ScreenshotConfirmationOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotConfirmationOverlay.swift; sourceTree = "<group>"; };
 		EE001A010202000000004001 /* ColorPickerManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorPickerManager.swift; sourceTree = "<group>"; };
 		EE001A010202000000004002 /* ColorSampleOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorSampleOverlay.swift; sourceTree = "<group>"; };
+		5A4E0A010202000000005001 /* ShareClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareClient.swift; sourceTree = "<group>"; };
+		5A4E0A010202000000005002 /* ShareManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareManager.swift; sourceTree = "<group>"; };
+		5A4E0A010202000000005003 /* ShareCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareCard.swift; sourceTree = "<group>"; };
+		5A4E0A010202000000005004 /* SharedLinksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedLinksView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -134,6 +142,7 @@
 				1A2B3C4D5E6F00112233B0F2 /* KeyboardSectionView.swift */,
 				1A2B3C4D5E6F00112233B0F3 /* NeverSleepView.swift */,
 				DD0052A10302000000003002 /* RemoteMacView.swift */,
+				5A4E0A010202000000005004 /* SharedLinksView.swift */,
 				E2CABBA42B447AEA00D66D43 /* UpdatesView.swift */,
 				177FB24B2B31FF1E00B11BA3 /* HotkeyRecorderView.swift */,
 				177FB2402B31F9B900B11BA3 /* PermissionsRequestView.swift */,
@@ -166,6 +175,8 @@
 				DD0052A10302000000003001 /* RemoteMacManager.swift */,
 				1A2B3C4D5E6F00112233B0F1 /* KeyRepeatManager.swift */,
 				SS001A010202000000003001 /* ScreenshotManager.swift */,
+				5A4E0A010202000000005002 /* ShareManager.swift */,
+				5A4E0A010202000000005001 /* ShareClient.swift */,
 				EE001A010202000000004001 /* ColorPickerManager.swift */,
 			);
 			path = Manager;
@@ -188,6 +199,7 @@
 				CD0002002B31EE0000C0DD01 /* CountdownOverlay.swift */,
 				AA001A302C5F0003000AA001 /* CameraOverlayWindow.swift */,
 				SS001A010202000000003002 /* ScreenshotConfirmationOverlay.swift */,
+				5A4E0A010202000000005003 /* ShareCard.swift */,
 				EE001A010202000000004002 /* ColorSampleOverlay.swift */,
 			);
 			path = lib;
@@ -367,6 +379,10 @@
 				CC001A010201000000002004 /* PasteView.swift in Sources */,
 				SS001A010201000000003001 /* ScreenshotManager.swift in Sources */,
 				SS001A010201000000003002 /* ScreenshotConfirmationOverlay.swift in Sources */,
+				5A4E0A010201000000005004 /* SharedLinksView.swift in Sources */,
+				5A4E0A010201000000005003 /* ShareCard.swift in Sources */,
+				5A4E0A010201000000005002 /* ShareManager.swift in Sources */,
+				5A4E0A010201000000005001 /* ShareClient.swift in Sources */,
 				EE001A010201000000004001 /* ColorPickerManager.swift in Sources */,
 				EE001A010201000000004002 /* ColorSampleOverlay.swift in Sources */,
 			);

@@ -87,6 +87,7 @@ struct AnnotatorView: View {
                     onRedo: { state.redo() },
                     onCopy: copyAndClose,
                     onSave: saveToDisk,
+                    onCopyLink: copyLinkAndClose,
                     onClose: closeWindow
                 )
 
@@ -231,6 +232,30 @@ struct AnnotatorView: View {
             return
         }
         closeWindow()
+    }
+
+    /// Uploads the flattened image and closes the window; the corner card takes
+    /// over from there. The image goes on the clipboard first, so it is safe
+    /// whatever happens, and the link replaces it.
+    private func copyLinkAndClose() {
+        guard let cgImage = state.cgImage else { return }
+        guard let data = AnnotatorManager.shared.flattenToPNG(
+            image: cgImage,
+            annotations: state.annotations,
+            canvasSize: state.displayedSize
+        ) else {
+            showError("Could not render image for export.")
+            return
+        }
+        let window = NSApp.keyWindow // The notice below becomes the key window.
+        guard ShareManager.shared.confirmNotice(button: "Upload and Copy Link") else { return }
+        guard AnnotatorManager.shared.writePNGToClipboard(data: data),
+              let capture = ShareCapture.image(png: data, clipboardCount: NSPasteboard.general.changeCount) else {
+            showError("Could not prepare the image for sharing.")
+            return
+        }
+        ShareManager.shared.share(capture)
+        window?.close()
     }
 
     /// Flattens the annotations and prompts for a file path via `NSSavePanel`,

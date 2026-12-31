@@ -269,7 +269,7 @@ function Facts() {
     "MIT licensed",
     "No account",
     "No telemetry",
-    "Everything stays local",
+    "Local unless you share",
     "~14 MB",
     "Menubar only",
     "macOS 13 Ventura+",
@@ -787,7 +787,10 @@ function Principles() {
               <kbd className="kc">⌂</kbd>
             </div>
             <h3>Stays on your Mac</h3>
-            <p>No telemetry, no analytics. Your clipboard and captures never leave.</p>
+            <p>
+              No telemetry, no analytics. Clipboard history is never uploaded, and captures stay here unless you
+              turn on link sharing.
+            </p>
           </div>
           <div className="rv">
             <div className="k" aria-hidden>
@@ -844,7 +847,7 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     "Does anything leave my Mac?",
-    "No. Clipboard history, screenshots, and recordings all stay local. Macaveli has no account, no telemetry and no analytics.",
+    "Only if you turn on link sharing. Screenshots and recordings stay on your Mac until you do; then they're uploaded to macaveli.com, anyone with the link can view them, and links expire after 30 days. Clipboard history is never uploaded. Macaveli has no account, no telemetry and no analytics.",
   ],
   [
     "Can I change the hotkeys?",

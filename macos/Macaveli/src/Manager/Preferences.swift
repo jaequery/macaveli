@@ -20,6 +20,12 @@ enum PreferenceKey: String {
     case recordingCameraY = "recordingCameraY"
     case recordingCameraSize = "recordingCameraSize"
     case pasteHistorySize = "pasteHistorySize"
+    /// "Upload and copy link automatically". Off until the user turns it on.
+    case shareAutomatically = "shareAutomatically"
+    /// The question after the first capture has been answered, either way.
+    case shareAsked = "shareAsked"
+    /// The user agreed to the sharing notice for a single "Copy link".
+    case shareNoticeAccepted = "shareNoticeAccepted"
     case neverSleepMode = "neverSleepMode"
     case keyRepeatOrigDelay = "keyRepeatOrigDelay"
     case keyRepeatOrigInterval = "keyRepeatOrigInterval"

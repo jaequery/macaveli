@@ -14,6 +14,7 @@ struct AnnotatorToolbar: View {
     let onRedo: () -> Void
     let onCopy: () -> Void
     let onSave: () -> Void
+    let onCopyLink: () -> Void
     let onClose: () -> Void
 
     var body: some View {
@@ -44,8 +45,8 @@ struct AnnotatorToolbar: View {
 
             Spacer(minLength: 8)
 
-            // Cluster 5: Save / copy / close (right-aligned)
-            ActionCluster(onCopy: onCopy, onSave: onSave, onClose: onClose)
+            // Cluster 5: Save / copy link / copy / close (right-aligned)
+            ActionCluster(onCopy: onCopy, onSave: onSave, onCopyLink: onCopyLink, onClose: onClose)
         }
         .padding(.horizontal, 10)
         .frame(height: 40)
@@ -300,11 +301,12 @@ private struct IconActionButton: View {
     }
 }
 
-// MARK: - Action cluster (Save / Copy / Close)
+// MARK: - Action cluster (Save / Copy link / Copy / Close)
 
 private struct ActionCluster: View {
     let onCopy: () -> Void
     let onSave: () -> Void
+    let onCopyLink: () -> Void
     let onClose: () -> Void
 
     var body: some View {
@@ -330,6 +332,24 @@ private struct ActionCluster: View {
             .keyboardShortcut("s", modifiers: .command)
             .help("Save annotated image to disk (⌘S)")
             .accessibilityLabel("Save annotated image to disk")
+
+            // Copy link — quiet secondary button (uploads the PNG)
+            Button(action: onCopyLink) {
+                Text("Copy link")
+                    .font(.system(size: 12))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .foregroundStyle(Color.primary.opacity(0.75))
+                    .background(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(Color.primary.opacity(0.07))
+                    )
+            }
+            .buttonStyle(.plain)
+            .help("Upload annotated image and copy a link to it")
+            .accessibilityLabel("Upload annotated image and copy a link to it")
 
             // Copy — default/primary button
             Button(action: onCopy) {
@@ -394,9 +414,10 @@ private struct AnnotatorToolbarPreviewWrapper: View {
             onRedo: {},
             onCopy: {},
             onSave: {},
+            onCopyLink: {},
             onClose: {}
         )
-        .frame(width: 760)
+        .frame(width: 900)
     }
 }
 
