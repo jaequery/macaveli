@@ -23,6 +23,17 @@ export interface Release {
 // Newest first.
 export const releases: Release[] = [
   {
+    version: "0.30.0",
+    date: "2026-12-30",
+    summary: "Size your camera bubble, paste with a single key, and drag windows for as long as you like.",
+    changes: [
+      { type: "feature", text: "Resize the camera bubble. Drag its edge while recording to make it bigger or smaller. The video matches what you see, and your size is remembered." },
+      { type: "feature", text: "Paste with one key. In the Paste panel, press 1–9 to paste that item, no ⌘ needed. Once you start typing a search, digits go to the search box, and ⌘1–9 still works." },
+      { type: "fix", text: "Moving or resizing a window no longer cuts out after 4 seconds. Long drags keep going for up to a minute." },
+      { type: "fix", text: "Window dragging no longer leaves mouse listeners running in the background after you let go." },
+    ],
+  },
+  {
     version: "0.29.0",
     date: "2026-10-10",
     summary: "Your voice is back in screen recordings, and Remote gets its own tab.",
