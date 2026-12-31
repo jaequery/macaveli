@@ -3,6 +3,14 @@
     <channel>
         <title>Macaveli</title>
         <item>
+            <title>0.30.0</title>
+            <pubDate>Wed, 30 Dec 2026 17:57:12 -0800</pubDate>
+            <sparkle:version>0.30.0</sparkle:version>
+            <sparkle:shortVersionString>0.30.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://macaveli.sfo3.cdn.digitaloceanspaces.com/Macaveli.zip" length="50078049" type="application/octet-stream" sparkle:edSignature="LqPO/VuUXhHLno9a4V9Sf+5lVScdlh42cIUbgj1bLnMaI+RBXpcWR9Cl3DouHlWC0ZiSKaAXimKz7PMdRhY+AQ=="/>
+        </item>
+        <item>
             <title>0.29.0</title>
             <pubDate>Sat, 10 Oct 2026 08:18:57 -0700</pubDate>
             <sparkle:version>0.29.0</sparkle:version>
@@ -17,14 +25,6 @@
             <sparkle:shortVersionString>0.28.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <enclosure url="https://macaveli.sfo3.cdn.digitaloceanspaces.com/Macaveli.zip" length="50055561" type="application/octet-stream" sparkle:edSignature="8nvnJOcnMJMkUxW9YDaolCpKMzUwSSHTiEiPU2Rkz/fF9OpHaa1ErGonScE7DkV8JLSddS9i9LDOrWMbZlAKDw=="/>
-        </item>
-        <item>
-            <title>0.27.3</title>
-            <pubDate>Fri, 10 Jul 2026 22:56:22 -0700</pubDate>
-            <sparkle:version>0.27.3</sparkle:version>
-            <sparkle:shortVersionString>0.27.3</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://macaveli.sfo3.cdn.digitaloceanspaces.com/Macaveli.zip" length="49905082" type="application/octet-stream" sparkle:edSignature="0ZSlNQTozEOiT7XEJPzsPJPFxjePJvDalg7FpeZi6YAwvGCEnlqo4IJklqkDD+1LrDW/py09iNWEmxof8/M3BA=="/>
         </item>
     </channel>
 </rss>
