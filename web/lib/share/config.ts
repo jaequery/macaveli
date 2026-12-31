@@ -26,6 +26,9 @@ export const SINGLE_PUT_MAX_BYTES = 50 * MB;
 export const PART_BYTES = 16 * 1024 * 1024;
 export const MAX_PARTS_PER_REQUEST = 100;
 
+/** An upload not completed by then is dead. R2 may have dropped its parts. */
+export const UPLOAD_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 // How long presigned URLs last, in seconds.
 export const PUT_URL_TTL = 15 * 60;
 export const PART_URL_TTL = 60 * 60;

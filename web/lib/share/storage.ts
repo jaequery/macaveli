@@ -5,11 +5,13 @@ import { unavailable } from "./errors";
 // so the build and every other page work without them. Failures are logged by
 // operation and status only: URLs carry signatures and must never be logged.
 
-const REQUEST_TIMEOUT_MS = 10_000;
+// Vercel stops a function after 60 seconds, so these must add up to less.
+const REQUEST_TIMEOUT_MS = 5_000;
 /** Joining hundreds of parts can take a while. */
-const JOIN_TIMEOUT_MS = 50_000;
+const JOIN_TIMEOUT_MS = 35_000;
+/** How long to queue for a busy document. */
+const WRITE_BUDGET_MS = 20_000;
 const REQUEST_ATTEMPTS = 3;
-const WRITE_ATTEMPTS = 10;
 
 function settings() {
   const accessKeyId = process.env.R2_ACCESS_KEY_ID;
@@ -60,7 +62,7 @@ async function request(operation: string, path: string, init: Init = {}, timeout
   }
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const text = (body: Uint8Array) => new TextDecoder().decode(body);
 
 // ---------------------------------------------------------------------------
@@ -86,7 +88,8 @@ export const getJson = async <T>(key: string) => (await readJson<T>(key))?.value
  * than once, may throw to refuse, and returns null to leave things as they are.
  */
 export async function updateJson<T>(key: string, change: (current: T | null) => T | null): Promise<T | null> {
-  for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
+  const deadline = Date.now() + WRITE_BUDGET_MS;
+  for (let attempt = 0; Date.now() < deadline; attempt++) {
     const current = await readJson<T>(key);
     const next = change(current?.value ?? null);
     if (next === null) return current?.value ?? null;
@@ -103,7 +106,7 @@ export async function updateJson<T>(key: string, change: (current: T | null) => 
     // 412 and 409: someone else wrote first. 429: R2 takes about one write a
     // second per key. 404: the document went away in between.
     if (![404, 409, 412, 429].includes(response.status)) throw failed("write", response.status);
-    await sleep(Math.random() * Math.min(1500, 100 * 2 ** attempt));
+    await sleep(Math.random() * Math.min(2000, 100 * 2 ** attempt));
   }
   throw failed("write", "too much contention");
 }

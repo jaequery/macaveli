@@ -10,7 +10,7 @@ function clientNetwork(request: Request): string {
   const v4 = ip.replace(/^::ffff:(?=\d+\.)/, "");
   if (isIPv4(v4)) return v4;
   if (!isIPv6(ip) || ip.includes(".") || ip.includes("%")) throw unavailable();
-  // One home or phone gets a whole /64 of IPv6 addresses, so count it as one.
+  // One home can get a whole /56 of IPv6 addresses, so count that as one.
   const [left, right] = ip.split("::");
   const groups = left ? left.split(":") : [];
   if (right !== undefined) {
@@ -18,10 +18,9 @@ function clientNetwork(request: Request): string {
     while (groups.length + tail.length < 8) groups.push("0");
     groups.push(...tail);
   }
-  return groups
-    .slice(0, 4)
-    .map((group) => parseInt(group, 16).toString(16))
-    .join(":");
+  const numbers = groups.slice(0, 4).map((group) => parseInt(group, 16));
+  numbers[3] &= 0xff00;
+  return numbers.map((number) => number.toString(16)).join(":");
 }
 
 /**

@@ -46,7 +46,9 @@ API answers 503 `unavailable`. They are set for Vercel Production only.
 
 Everything is under the prefix `s/`, which a bucket lifecycle rule deletes after
 30 days. The code also refuses links past their expiry, since that rule can lag.
-**Anything written outside `s/` would be kept forever.**
+**Anything written outside `s/` would be kept forever.** The bucket also needs a
+rule that aborts incomplete multipart uploads (R2 adds a 7-day one by default):
+the 30-day rule does not cover the parts of unfinished recordings.
 
 - `s/files/<id>/file` — the capture
 - `s/files/<id>/share.json` — status, type, size, dates, hash of the delete token, and keyed hashes of who reported it
@@ -67,8 +69,8 @@ All are named constants in `lib/share/config.ts`.
 | Whole service, per day | 100 GB |
 | Reports that hide a file | 3, from different IPs |
 
-Space counts from the moment an upload is reserved, finished or not. An IPv6
-`/64` counts as one IP. R2 takes about one write a second per object, so the
+Space counts from the moment an upload is reserved, finished or not. An upload
+must be completed within 24 hours. An IPv6 `/56` counts as one IP. R2 takes about one write a second per object, so the
 service-wide counter also caps new uploads at roughly one a second; bursts wait
 and retry.
 
@@ -90,7 +92,7 @@ and retry.
 - **GIF or MP4 over 50 MB:** ask for part URLs in batches (each lasts an hour),
   `PUT` exactly `size` bytes to each, and keep each response's `ETag`. Retry a
   failed part alone. Then send `{ "parts": [{ "partNumber": 1, "etag": "…" }] }`
-  with all the parts to `complete`.
+  with all the parts to `complete`. If that answers 503, send it again.
 
 Errors are `{ error, message }`: `too_large`, `unsupported_type`, `daily_limit`,
 `service_full`, `not_found`, `unauthorized`, `unavailable`, or `invalid_request`

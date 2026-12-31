@@ -32,10 +32,18 @@ export function CopyLink() {
 const RELOAD_AFTER_MS = 5 * 60 * 1000;
 
 export function Video({ src }: { src: string }) {
-  const loadedAt = useRef(0);
+  const player = useRef<HTMLVideoElement>(null);
+  const loadedAt = useRef(0); // 0 until it has loaded once.
+  const [broken, setBroken] = useState(false);
+
+  useEffect(() => {
+    if (player.current?.error) setBroken(true); // Failed before React was listening.
+  }, []);
 
   function resume(video: HTMLVideoElement) {
-    if (Date.now() - loadedAt.current < RELOAD_AFTER_MS) return; // Really broken: don't loop.
+    // It never played, or a reload just failed: more reloads would not help.
+    if (Date.now() - (loadedAt.current || Date.now()) < RELOAD_AFTER_MS) return setBroken(true);
+    loadedAt.current = Date.now();
     const { currentTime } = video;
     video.addEventListener(
       "loadedmetadata",
@@ -48,8 +56,10 @@ export function Video({ src }: { src: string }) {
     video.load();
   }
 
+  if (broken) return <p className="share-broken">This browser can&rsquo;t play this recording. Download it to watch.</p>;
   return (
     <video
+      ref={player}
       src={src}
       controls
       playsInline

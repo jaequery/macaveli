@@ -15,10 +15,11 @@ import {
   RETENTION_MS,
   SINGLE_PUT_MAX_BYTES,
   SITE_URL,
+  UPLOAD_WINDOW_MS,
   VIEW_URL_TTL,
 } from "./config";
-import { notFound, ShareError } from "./errors";
-import { reserveUpload, spendReport } from "./limits";
+import { notFound, ShareError, unavailable } from "./errors";
+import { spendReport, withReservation } from "./limits";
 import {
   abortMultipart,
   deleteFile,
@@ -26,6 +27,7 @@ import {
   inspectFile,
   joinMultipart,
   presign,
+  sleep,
   startMultipart,
   storageSecret,
   updateJson,
@@ -57,6 +59,8 @@ const recordKey = (id: string) => `${PREFIX}files/${id}/share.json`;
 const sha256 = (value: string) => createHash("sha256").update(value).digest();
 const invalid = (message: string) => new ShareError("invalid_request", message);
 const isExpired = (share: Share) => !(Date.now() < Date.parse(share.expiresAt));
+const isAbandoned = (share: Share) =>
+  share.status === "pending" && !(Date.now() < Date.parse(share.createdAt) + UPLOAD_WINDOW_MS);
 const partCount = (share: Share) => Math.ceil(share.size / PART_BYTES);
 const publicFields = ({ id, expiresAt }: Share) => ({ id, url: `${SITE_URL}/s/${id}`, expiresAt });
 
@@ -96,12 +100,14 @@ export async function createShare(request: Request, body: Record<string, unknown
     throw new ShareError("too_large", `This file is too large to share. The limit is ${limit}.`);
   }
 
-  await reserveUpload(request, size);
+  return withReservation(request, size, () => prepareUpload(contentType, kind, size));
+}
 
+async function prepareUpload(contentType: ContentType, kind: Kind, size: number) {
   const id = randomBytes(12).toString("base64url");
   const deleteToken = randomBytes(32).toString("base64url");
   const now = Date.now();
-  const multipart = type.multipart && size > SINGLE_PUT_MAX_BYTES;
+  const multipart = MEDIA_TYPES[contentType].multipart && size > SINGLE_PUT_MAX_BYTES;
   const share: Share = {
     id,
     status: "pending",
@@ -121,7 +127,8 @@ export async function createShare(request: Request, body: Record<string, unknown
 
   // "If-None-Match: *" makes the URL create-only, so the file cannot be swapped
   // for another one after it has been checked.
-  const uploadHeaders = { "Content-Type": contentType, "If-None-Match": "*" };
+  // The storage class is fixed because others charge for every view.
+  const uploadHeaders = { "Content-Type": contentType, "If-None-Match": "*", "x-amz-storage-class": "STANDARD" };
   const uploadUrl = await presign("PUT", fileKey(id), PUT_URL_TTL, {
     headers: { ...uploadHeaders, "Content-Length": String(size) },
   });
@@ -131,7 +138,7 @@ export async function createShare(request: Request, body: Record<string, unknown
 export async function presignParts(request: Request, id: string, body: Record<string, unknown>) {
   const share = await authorize(request, id);
   const { uploadId } = share;
-  if (share.status !== "pending" || isExpired(share)) throw notFound();
+  if (share.status !== "pending" || isAbandoned(share)) throw notFound();
   if (!uploadId) throw invalid("This upload does not use parts.");
   const count = partCount(share);
   const numbers = body.partNumbers;
@@ -173,8 +180,11 @@ function readEtags(body: Record<string, unknown>, count: number): string[] {
 }
 
 async function removeFile(share: Share) {
-  if (share.uploadId) await abortMultipart(fileKey(share.id), share.uploadId);
-  await deleteFile(fileKey(share.id));
+  const results = await Promise.allSettled([
+    share.uploadId && abortMultipart(fileKey(share.id), share.uploadId),
+    deleteFile(fileKey(share.id)),
+  ]);
+  if (results.some((result) => result.status === "rejected")) throw unavailable();
 }
 
 const markDeleted = (id: string) =>
@@ -182,17 +192,26 @@ const markDeleted = (id: string) =>
 
 export async function completeShare(request: Request, id: string, body: Record<string, unknown>) {
   const share = await authorize(request, id);
-  if (share.status === "deleted" || isExpired(share)) throw notFound();
+  if (share.status === "deleted" || isExpired(share) || isAbandoned(share)) throw notFound();
   if (share.status === "ready") return publicFields(share);
 
+  let file = null;
   if (share.uploadId) {
     const joined = await joinMultipart(fileKey(id), share.uploadId, readEtags(body, partCount(share)));
-    if (joined === "rejected") throw invalid("Some parts are missing or do not match. Upload them again.");
-    // "gone" is also what a repeated request sees once the parts are joined, so
-    // let the check below decide.
+    file = await inspectFile(fileKey(id));
+    // When requests overlap, the parts can be taken a moment before the joined
+    // file shows up.
+    for (let tries = 0; !file && joined !== "rejected" && tries < 3; tries++) {
+      await sleep(1000);
+      file = await inspectFile(fileKey(id));
+    }
+    if (!file && joined === "rejected") {
+      throw invalid("Some parts are missing or do not match. Upload them again.");
+    }
+    if (!file) throw unavailable();
   }
 
-  const file = await inspectFile(fileKey(id));
+  file ??= await inspectFile(fileKey(id));
   if (!file) throw new ShareError("not_found", "The file has not been uploaded yet.");
   const sizeMatches = file.size === share.size;
   if (!sizeMatches || !MEDIA_TYPES[share.contentType].matches(file.head)) {
