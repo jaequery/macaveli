@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { MAX_IMAGE_BYTES, SITE_URL } from "@/lib/share/config";
 import { getVisibleShare } from "@/lib/share/shares";
-import { DownloadIcon } from "../../components/site";
 import { CopyLink, Report, Video } from "./actions";
 import { ShareHeader } from "./header";
 
@@ -52,7 +51,6 @@ export default async function SharePage({ params }: Props) {
       <ShareHeader>
         <CopyLink />
         <a className="pill" href={`/s/${share.id}/download`}>
-          <DownloadIcon />
           Download
         </a>
       </ShareHeader>
