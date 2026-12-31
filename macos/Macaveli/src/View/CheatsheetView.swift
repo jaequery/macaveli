@@ -52,6 +52,7 @@ struct CheatsheetView: View {
             // Re-sync the Never Sleep control in case `disablesleep` changed
             // outside Macaveli while the popover was closed (read-only, no prompt).
             DisplaySleepManager.shared.refreshFromSystem()
+            ShareManager.shared.refresh()
         }
     }
 
@@ -96,6 +97,8 @@ struct CheatsheetView: View {
                     ),
                     settings: { RecordSettingsStrip() }
                 )
+                SectionDivider()
+                SharedLinksSection()
                 SectionDivider()
                 CheatSection(
                     id: .annotate,

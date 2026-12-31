@@ -35,6 +35,8 @@ final class ScreenRecorder: NSObject, ObservableObject, SCStreamOutput, SCStream
             } else if lifecycleState == .idle {
                 recordingStartedAt = nil
             }
+            let busy = lifecycleState != .idle
+            DispatchQueue.main.async { ShareCard.shared.setHidden(busy, during: .recording) }
         }
     }
 
@@ -439,6 +441,7 @@ final class ScreenRecorder: NSObject, ObservableObject, SCStreamOutput, SCStream
 
     private func stopRecording() {
         lifecycleState = .stopping
+        let clipboardCount = NSPasteboard.general.changeCount
 
         Task {
             let mp4URL = await teardown(deletePartialFile: false, completionBody: nil)
@@ -486,7 +489,7 @@ final class ScreenRecorder: NSObject, ObservableObject, SCStreamOutput, SCStream
                 let effectiveMaxHeight = gifMaxHeight > 0 ? gifMaxHeight : 1080
 
                 let gifFps = Self.preferredGifFps()
-                await withCheckedContinuation { continuation in
+                let savedGIF: URL? = await withCheckedContinuation { continuation in
                     RecordingExporter.convertMP4ToGIF(
                         input: mp4URL,
                         output: gifURL,
@@ -496,20 +499,21 @@ final class ScreenRecorder: NSObject, ObservableObject, SCStreamOutput, SCStream
                         switch result {
                         case .success(let url):
                             try? FileManager.default.removeItem(at: mp4URL)
-                            self.postNotification(title: "Recording Saved", body: url.lastPathComponent)
-                            Self.revealInFinder(url: url)
+                            continuation.resume(returning: url)
                         case .failure(let error):
                             // F6: Sanitize GIF export error messages.
                             self.postNotification(title: "GIF Export Failed", body: self.sanitizedBody(for: error))
+                            continuation.resume(returning: nil)
                         }
-                        continuation.resume()
                     }
                 }
+                if let savedGIF {
+                    await self.deliver(savedGIF, format: .gif, clipboardCount: clipboardCount)
+                }
                 await MainActor.run {
+                    // Not lifecycleState: teardown set it, and a new recording may be
+                    // running by now.
                     self.isConverting = false
-                    // lifecycleState was already set to .idle in teardown; this is a no-op
-                    // but kept explicit for clarity.
-                    self.lifecycleState = .idle
                 }
             } else {
                 let demoOn = UserDefaults.standard.bool(forKey: PreferenceKey.recordingDemoMode.rawValue)
@@ -548,13 +552,29 @@ final class ScreenRecorder: NSObject, ObservableObject, SCStreamOutput, SCStream
                     }
                 }
 
-                postNotification(title: "Recording Saved", body: mp4URL.lastPathComponent)
-                Self.revealInFinder(url: mp4URL)
+                await self.deliver(mp4URL, format: .mp4, clipboardCount: clipboardCount)
 
                 await MainActor.run {
                     self.isConverting = false
-                    self.lifecycleState = .idle
                 }
+            }
+        }
+    }
+
+    /// Announces a finished recording. With automatic sharing on it is uploaded
+    /// instead of being shown in Finder.
+    private func deliver(_ url: URL, format: RecordingFormat, clipboardCount: Int) async {
+        postNotification(title: "Recording Saved", body: url.lastPathComponent)
+        let automatic = ShareManager.isAutomatic
+        if !automatic { Self.revealInFinder(url: url) }
+        guard automatic || !ShareManager.hasAsked else { return }
+
+        let capture = await ShareCapture.recording(url, format: format, clipboardCount: clipboardCount)
+        await MainActor.run {
+            if automatic {
+                ShareManager.shared.share(capture)
+            } else {
+                ShareManager.shared.ask(about: capture)
             }
         }
     }
