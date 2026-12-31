@@ -150,15 +150,16 @@ clipboard by a link that lasts 30 days. The server side is in `web/`
 - **Consent first:** automatic uploads are off (`shareAutomatically`) until the
   user turns them on, from the one-time question after the first capture
   (`shareAsked`) or the menu switch. The annotator's "Copy link" works either
-  way after the same notice (`shareNoticeAccepted`). With it off, no code path may
-  touch the network. Clipboard history is never uploaded.
+  way after the same notice (`shareNoticeAccepted`). With it off, nothing may
+  touch the network without a click on Copy link, Try again or Delete. Clipboard history is never uploaded.
 - **`ShareClient.swift`** (Foundation only): the API calls, retries, and
   `ShareUpload`, which streams 16 MB parts from disk, four at a time. Running it
   again after a failure resumes with the parts already sent.
 - **`ShareManager.swift`**: consent, jobs, the clipboard rule, link history in
   Application Support (`Macaveli/SharedLinks`), delete tokens in the Keychain.
   The link replaces the clipboard only if `NSPasteboard.changeCount` is what it was
-  when the capture ended.
+  when the capture ended, or if what is there is the automatic link of an
+  earlier capture.
 - **`ScreenshotManager`** also compares `changeCount` before and after
   `screencapture`: a cancelled capture leaves an older image there, which must
   never be uploaded.

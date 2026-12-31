@@ -511,10 +511,9 @@ final class ScreenRecorder: NSObject, ObservableObject, SCStreamOutput, SCStream
                     await self.deliver(savedGIF, format: .gif, clipboardCount: clipboardCount)
                 }
                 await MainActor.run {
+                    // Not lifecycleState: teardown set it, and a new recording may be
+                    // running by now.
                     self.isConverting = false
-                    // lifecycleState was already set to .idle in teardown; this is a no-op
-                    // but kept explicit for clarity.
-                    self.lifecycleState = .idle
                 }
             } else {
                 let demoOn = UserDefaults.standard.bool(forKey: PreferenceKey.recordingDemoMode.rawValue)
@@ -557,7 +556,6 @@ final class ScreenRecorder: NSObject, ObservableObject, SCStreamOutput, SCStream
 
                 await MainActor.run {
                     self.isConverting = false
-                    self.lifecycleState = .idle
                 }
             }
         }

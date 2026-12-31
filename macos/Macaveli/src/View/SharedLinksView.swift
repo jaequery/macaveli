@@ -62,25 +62,34 @@ struct SharedLinksSection: View {
 /// An upload under way, or one that failed and can be tried again.
 private struct SharedJobRow: View {
     @ObservedObject var job: ShareJob
+    @ObservedObject private var manager = ShareManager.shared
+
+    init(job: ShareJob) {
+        self.job = job
+    }
 
     private var noun: String { job.capture.kind == .screenshot ? "screenshot" : "recording" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            if case .failed(let message, let canRetry) = job.phase {
+            if case .failed(let failure) = job.phase {
                 HStack(spacing: 6) {
                     Text("Couldn't share \(noun)")
                         .font(.system(size: 12.5))
                     Spacer(minLength: 0)
-                    if canRetry {
-                        Button("Try again") { ShareManager.shared.retry(job) }
+                    if failure.canRetry {
+                        Button("Try again") { manager.retry(job) }
+                            .controlSize(.small)
+                    }
+                    if job.capture.kind == .screenshot {
+                        Button("Annotate") { AnnotatorManager.shared.open(file: job.capture.file) }
                             .controlSize(.small)
                     }
                     SharedLinkIconButton(symbol: "xmark", label: "Dismiss") {
                         ShareManager.shared.dismiss(job)
                     }
                 }
-                Text(message)
+                Text(manager.explain(failure, for: job.capture))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

@@ -18,11 +18,13 @@ final class ShareCard {
     private var host: NSHostingView<ShareCardView>?
     private var screen: NSScreen?
     private var timer: Timer?
-    private var secondsLeft = lifetime
+    private var secondsLeft = 0.0
     /// Captures under way. The card is off screen until they are all over.
     private var captures: Set<Capture> = []
 
     private static let lifetime = 6.0
+    /// The question takes longer to read. Unanswered, it comes back with the next capture.
+    private static let questionLifetime = 20.0
     private static let tick = 0.25
     /// Room around the card for its shadow, inside the transparent panel.
     fileprivate static let shadowRoom: CGFloat = 28
@@ -37,7 +39,7 @@ final class ShareCard {
             self.job = job
             open(job)
         }
-        secondsLeft = Self.lifetime
+        restartCountdown()
         layOut()
     }
 
@@ -113,12 +115,16 @@ final class ShareCard {
 
         let card = panel.frame.insetBy(dx: Self.shadowRoom, dy: Self.shadowRoom)
         let isHovered = captures.isEmpty && card.contains(NSEvent.mouseLocation)
-        if job.isActive || job.phase == .asking || isHovered || !captures.isEmpty {
-            secondsLeft = Self.lifetime
+        if job.isActive || isHovered || !captures.isEmpty {
+            restartCountdown()
             return
         }
         secondsLeft -= Self.tick
         if secondsLeft <= 0 { close() }
+    }
+
+    private func restartCountdown() {
+        secondsLeft = job?.phase == .asking ? Self.questionLifetime : Self.lifetime
     }
 
     /// Fits the panel to the card and keeps it in the corner.
@@ -250,11 +256,11 @@ struct ShareCardView: View {
                     .help("Delete the upload, so the link stops working")
             }
 
-        case .failed(let message, let canRetry):
+        case .failed(let failure):
             title("Couldn't make a link", symbol: "exclamationmark.triangle.fill", Self.warning)
-            detail(message)
+            detail(manager.explain(failure, for: job.capture))
             HStack(spacing: 6) {
-                if canRetry {
+                if failure.canRetry {
                     Button("Try again") { manager.retry(job) }
                         .buttonStyle(ShareButtonStyle(role: .primary))
                 }

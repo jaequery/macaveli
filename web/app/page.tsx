@@ -469,7 +469,7 @@ function Features() {
             </div>
             <h3>Press, record, press.</h3>
             <p>
-              No countdown, no watermark, no upload. MP4 or GIF, a draggable camera overlay, system audio
+              No countdown, no watermark, no account. MP4 or GIF, a draggable camera overlay, system audio
               and microphone.
             </p>
           </article>
@@ -742,7 +742,7 @@ function Capture() {
               <Keys keys={["⌃", "⌘", "R"]} />
             </div>
             <h3>Record</h3>
-            <p>Start and stop with one hotkey. Nothing is uploaded.</p>
+            <p>Start and stop with one hotkey. Uploaded only if you share it.</p>
             <Fields hotkey="⌃⌘R" output="MP4 or GIF" />
           </article>
         </div>
@@ -789,7 +789,7 @@ function Principles() {
             <h3>Stays on your Mac</h3>
             <p>
               No telemetry, no analytics. Clipboard history is never uploaded, and captures stay here unless you
-              turn on link sharing.
+              share them with a link.
             </p>
           </div>
           <div className="rv">
@@ -847,7 +847,7 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     "Does anything leave my Mac?",
-    "Only if you turn on link sharing. Screenshots and recordings stay on your Mac until you do; then they're uploaded to macaveli.com, anyone with the link can view them, and links expire after 30 days. Clipboard history is never uploaded. Macaveli has no account, no telemetry and no analytics.",
+    "Only if you choose to share a capture with a link, or turn on automatic link sharing. Shared screenshots and recordings are uploaded to macaveli.com, anyone with the link can view them, and links expire after 30 days. Everything else stays on your Mac. Clipboard history is never uploaded. Macaveli has no account, no telemetry and no analytics.",
   ],
   [
     "Can I change the hotkeys?",

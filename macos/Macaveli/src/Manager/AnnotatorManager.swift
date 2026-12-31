@@ -46,6 +46,15 @@ final class AnnotatorManager {
     /// Opens an image file, e.g. from the share card.
     @MainActor
     func open(file: URL) {
+        if windowController?.window?.isVisible == true, currentState?.annotations.isEmpty == false {
+            let alert = NSAlert()
+            alert.messageText = "Replace the image you're annotating?"
+            alert.informativeText = "Your annotations on it will be lost."
+            alert.addButton(withTitle: "Replace")
+            alert.addButton(withTitle: "Cancel")
+            NSApp.activate(ignoringOtherApps: true)
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
         open(with: NSImage(contentsOf: file).flatMap(normalizedCGImage))
     }
 

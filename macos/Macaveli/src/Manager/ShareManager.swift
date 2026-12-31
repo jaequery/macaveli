@@ -43,6 +43,7 @@ struct ShareCapture {
     /// The clipboard's `changeCount` when the capture ended. The link may only
     /// replace what was there then.
     let clipboardCount: Int
+    let takenAt = Date()
 
     static func image(png: Data, clipboardCount: Int) -> ShareCapture? {
         let temporary = TemporaryFile(extension: "png")
@@ -66,6 +67,7 @@ struct ShareCapture {
         case .mp4:
             let asset = AVURLAsset(url: file)
             duration = (try? await asset.load(.duration)).map(CMTimeGetSeconds)
+            if duration?.isFinite != true { duration = nil } // Unknown lengths come back as NaN.
             let generator = AVAssetImageGenerator(asset: asset)
             generator.appliesPreferredTrackTransform = true
             generator.maximumSize = CGSize(width: thumbnailSize, height: thumbnailSize)
@@ -99,7 +101,7 @@ final class ShareJob: ObservableObject, Identifiable {
         case preparing
         case uploading
         case done(SharedLink)
-        case failed(String, canRetry: Bool)
+        case failed(ShareFailure)
         case deleted
     }
 
@@ -166,6 +168,9 @@ final class ShareManager: ObservableObject {
     /// Why a link could not be deleted, by link ID.
     @Published private(set) var deleteErrors: [String: String] = [:]
     @Published private var copied: (id: String, clipboardCount: Int)?
+
+    /// The last link that was put on the clipboard without a click.
+    private var automaticCopy: (takenAt: Date, clipboardCount: Int)?
 
     private let client = ShareClient()
     /// Delete tokens the Keychain would not take. They last until the app quits.
@@ -309,29 +314,41 @@ final class ShareManager: ObservableObject {
 
         jobs.removeAll { $0 === job }
         job.smallerCopy = nil
-        // Something copied in the meantime matters more than the link.
-        if NSPasteboard.general.changeCount == job.capture.clipboardCount { copy(link) }
+        if mayReplaceClipboard(job.capture) {
+            copy(link)
+            automaticCopy = (job.capture.takenAt, NSPasteboard.general.changeCount)
+        }
         job.phase = .done(link)
         ShareCard.shared.update(job)
     }
 
+    /// Something the user copied in the meantime matters more than the link. The
+    /// link of an earlier capture, put there by us, does not.
+    private func mayReplaceClipboard(_ capture: ShareCapture) -> Bool {
+        let count = NSPasteboard.general.changeCount
+        if count == capture.clipboardCount { return true }
+        guard let automaticCopy else { return false }
+        return count == automaticCopy.clipboardCount && automaticCopy.takenAt < capture.takenAt
+    }
+
     private func fail(_ job: ShareJob, _ failure: ShareFailure) {
         sLog.error("upload failed: \(String(describing: failure), privacy: .public)")
-        job.phase = .failed("\(failure.message)\(reassurance(for: job, failure))", canRetry: failure.canRetry)
+        job.phase = .failed(failure)
         ShareCard.shared.update(job)
         revealOnce(job)
     }
 
-    /// Where the capture still is, as the end of a failure message.
-    private func reassurance(for job: ShareJob, _ failure: ShareFailure) -> String {
-        switch (job.capture.kind, failure) {
-        case (_, .fileMissing): return ""
-        case (.recording, .recordingTooLarge): return " It's saved on your Mac."
-        case (.recording, _): return " Your recording is saved on your Mac."
+    /// What went wrong, and where the capture still is. Worked out when shown,
+    /// because the clipboard moves on.
+    func explain(_ failure: ShareFailure, for capture: ShareCapture) -> String {
+        switch (capture.kind, failure) {
+        case (_, .fileMissing): return failure.message
+        case (.recording, .recordingTooLarge): return "\(failure.message) It's saved on your Mac."
+        case (.recording, _): return "\(failure.message) Your recording is saved on your Mac."
         case (.screenshot, _):
-            return NSPasteboard.general.changeCount == job.capture.clipboardCount
-                ? " Your image is still on the clipboard."
-                : " Your image is safe: choose Annotate to copy or save it."
+            return NSPasteboard.general.changeCount == capture.clipboardCount
+                ? "\(failure.message) Your image is still on the clipboard."
+                : "\(failure.message) Your image is safe: choose Annotate to copy or save it."
         }
     }
 

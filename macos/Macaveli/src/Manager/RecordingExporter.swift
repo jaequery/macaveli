@@ -1,3 +1,4 @@
+import AppKit
 import AVFoundation
 import CoreGraphics
 import CoreImage
@@ -521,6 +522,10 @@ enum RecordingExporter {
             eLog.error("ffmpeg launch failed: \(error.localizedDescription, privacy: .public)")
             return -1
         }
+        let quitting = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: nil
+        ) { _ in process.terminate() }
+        defer { NotificationCenter.default.removeObserver(quitting) }
         while process.isRunning {
             do {
                 try await Task.sleep(nanoseconds: 200_000_000)
