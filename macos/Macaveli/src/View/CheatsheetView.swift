@@ -763,7 +763,7 @@ struct RecordSettingsStrip: View {
                 HStack(spacing: 8) {
                     Text("")
                         .frame(width: stripLabelWidth, alignment: .leading)
-                    Text("Drag the camera bubble to reposition it while recording.")
+                    Text("Drag the camera bubble to move it, or drag its edge to resize.")
                         .font(.system(size: 10))
                         .foregroundStyle(.tertiary)
                         .fixedSize(horizontal: false, vertical: true)

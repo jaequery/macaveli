@@ -18,6 +18,7 @@ enum PreferenceKey: String {
     case recordingMicrophone = "recordingMicrophone"
     case recordingCameraX = "recordingCameraX"
     case recordingCameraY = "recordingCameraY"
+    case recordingCameraSize = "recordingCameraSize"
     case pasteHistorySize = "pasteHistorySize"
     case neverSleepMode = "neverSleepMode"
     case keyRepeatOrigDelay = "keyRepeatOrigDelay"
@@ -33,8 +34,10 @@ enum CameraOverlayDefaults {
     /// Default center — bottom-right, with margin for the bubble radius.
     static let centerX: Double = 0.82
     static let centerY: Double = 0.82
-    /// Bubble diameter as a fraction of the shorter canvas dimension.
-    static let diameterFraction: Double = 0.20
+    /// Default bubble diameter as a fraction of the shorter canvas dimension.
+    static let defaultDiameterFraction: Double = 0.20
+    /// Smallest and largest bubble the user can resize to, same unit.
+    static let diameterFractionRange: ClosedRange<Double> = 0.10...0.60
 
     /// Reads the persisted center, falling back to the bottom-right default
     /// when the keys were never set (UserDefaults returns 0 for an absent
@@ -50,6 +53,21 @@ enum CameraOverlayDefaults {
         let d = UserDefaults.standard
         d.set(min(1, max(0, x)), forKey: PreferenceKey.recordingCameraX.rawValue)
         d.set(min(1, max(0, y)), forKey: PreferenceKey.recordingCameraY.rawValue)
+    }
+
+    /// Reads the persisted bubble size, falling back to the default when the
+    /// user never resized it.
+    static func diameterFraction() -> Double {
+        let saved = UserDefaults.standard.object(forKey: PreferenceKey.recordingCameraSize.rawValue) as? Double
+        return clampDiameterFraction(saved ?? defaultDiameterFraction)
+    }
+
+    static func setDiameterFraction(_ fraction: Double) {
+        UserDefaults.standard.set(clampDiameterFraction(fraction), forKey: PreferenceKey.recordingCameraSize.rawValue)
+    }
+
+    private static func clampDiameterFraction(_ fraction: Double) -> Double {
+        min(diameterFractionRange.upperBound, max(diameterFractionRange.lowerBound, fraction))
     }
 }
 

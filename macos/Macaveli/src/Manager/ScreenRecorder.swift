@@ -599,7 +599,7 @@ final class ScreenRecorder: NSObject, ObservableObject, SCStreamOutput, SCStream
     }
 
     /// Composites the mirrored, circular camera bubble onto `screen` at the
-    /// persisted normalized position. Returns nil on any failure so the caller
+    /// persisted normalized position and size. Returns nil on any failure so the caller
     /// can fall back to the untouched screen frame.
     private func compositeCameraOverlay(screen sampleBuffer: CMSampleBuffer, camera: CVPixelBuffer) -> CVPixelBuffer? {
         guard let screenBuffer = CMSampleBufferGetImageBuffer(sampleBuffer),
@@ -611,7 +611,7 @@ final class ScreenRecorder: NSObject, ObservableObject, SCStreamOutput, SCStream
 
         let base = CIImage(cvPixelBuffer: screenBuffer)
 
-        let diameter = (CGFloat(min(width, height)) * CGFloat(CameraOverlayDefaults.diameterFraction)).rounded()
+        let diameter = (CGFloat(min(width, height)) * CGFloat(CameraOverlayDefaults.diameterFraction())).rounded()
         guard diameter >= 8, let bubble = cameraBubble(camera: camera, diameter: diameter) else { return nil }
 
         // Normalized center (top-left origin) → CoreImage bottom-left origin.
@@ -662,11 +662,16 @@ final class ScreenRecorder: NSObject, ObservableObject, SCStreamOutput, SCStream
         ])
         let camPlaced = clipped.transformed(by: CGAffineTransform(translationX: ring, y: ring))
         let backdrop = whiteDisc(diameter: diameter)
+        // A live resize asks for new diameters every frame; keep only this
+        // frame's two discs so the cache can't grow with each size.
+        if discCache.count > 2 {
+            discCache = discCache.filter { $0.key == diameter || $0.key == camDiameter }
+        }
         return camPlaced.composited(over: backdrop)
     }
 
     /// A white, antialiased circle of `diameter` px on a transparent field,
-    /// extent (0, 0, diameter, diameter). Memoized for the recording.
+    /// extent (0, 0, diameter, diameter). Memoized while the size is in use.
     private func whiteDisc(diameter: CGFloat) -> CIImage {
         if let cached = discCache[diameter] { return cached }
         let gradient = CIFilter.radialGradient()
