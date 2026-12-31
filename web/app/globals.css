@@ -1939,6 +1939,95 @@ ul {
   color: var(--ink-2);
 }
 
+/* ---------- shared captures (/s/<id>) ---------- */
+.share-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1200px;
+  min-height: 85px;
+  margin: 0 auto;
+  padding: 16px 24px;
+}
+.share-actions {
+  display: flex;
+  gap: 8px;
+}
+.share-top button,
+.share button {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+.share-copy {
+  min-width: 88px;
+}
+.share {
+  max-width: 1028px;
+  margin: 0 auto;
+  padding: 0 24px 64px;
+}
+.share-media {
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.share-media img,
+.share-media video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.share-media video {
+  width: 100%;
+  max-height: 80vh;
+  background: #000;
+}
+.share-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  margin-top: 14px;
+  font-size: 14px;
+  color: var(--ink-3);
+}
+.share-report {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.share-meta button {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  transition: color 0.15s;
+}
+.share-meta button:hover,
+.share-report button:first-of-type {
+  color: var(--ink);
+}
+.share-empty {
+  max-width: calc(var(--col) + 48px);
+  padding-top: 96px;
+}
+.share-empty h1 {
+  font-size: clamp(24px, 2.6vw, 30px);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.share-empty p {
+  margin: 10px 0 28px;
+  color: var(--ink-3);
+  text-wrap: pretty;
+}
+
 /* ---------- scroll reveal (progressive: only hidden once JS has run) ---------- */
 .js .rv {
   opacity: 0;
@@ -2089,6 +2178,16 @@ ul {
     grid-template-columns: 1fr;
     gap: 16px;
     padding: 32px 0;
+  }
+  .share-top {
+    min-height: 68px;
+    padding: 12px 16px;
+  }
+  .share {
+    padding: 0 16px 48px;
+  }
+  .share-empty {
+    padding-top: 56px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
